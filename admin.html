@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Admin — Padre Paulo Leal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --ink:#0d0a04; --navy:#09152b; --navy2:#0f1f40; --navy3:#162545;
+  --gold:#c9a84c; --gold2:#e2c06a; --gold3:#f5dfa0;
+  --ivory:#faf6ee; --ivory2:#f2ead8; --warm:#ede4ce;
+  --muted:#7a6a4f; --white:#ffffff; --red:#7a1a1a;
+  --green:#1a5c2a; --green2:#2d8b45;
+  --sidebar:240px;
+  --ease:cubic-bezier(.4,0,.2,1);
+}
+html { scroll-behavior:smooth; }
+body { font-family:'Inter',sans-serif; background:var(--ivory); color:var(--ink); min-height:100vh; }
+
+/* ─── LOGIN ─── */
+#loginScreen {
+  min-height:100vh; background:var(--navy);
+  display:flex; align-items:center; justify-content:center;
+  padding:24px;
+}
+.login-box {
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(201,168,76,.25);
+  border-radius:16px; padding:48px 40px;
+  max-width:380px; width:100%;
+  text-align:center;
+  backdrop-filter:blur(8px);
+}
+.login-cross { font-size:2rem; color:var(--gold); margin-bottom:16px; }
+.login-title {
+  font-family:'Playfair Display',serif; font-size:1.6rem;
+  color:var(--white); margin-bottom:4px;
+}
+.login-sub { font-size:.8rem; color:rgba(255,255,255,.4); margin-bottom:32px; letter-spacing:.5px; }
+.login-field {
+  width:100%; padding:12px 16px;
+  background:rgba(255,255,255,.06); border:1px solid rgba(201,168,76,.2);
+  border-radius:8px; color:var(--white); font-family:'Inter',sans-serif; font-size:.95rem;
+  outline:none; transition:border-color .2s;
+  margin-bottom:12px;
+}
+.login-field:focus { border-color:var(--gold); }
+.login-field::placeholder { color:rgba(255,255,255,.3); }
+.login-btn {
+  width:100%; padding:13px;
+  background:linear-gradient(135deg, var(--gold), var(--gold2));
+  border:none; border-radius:8px;
+  font-family:'Inter',sans-serif; font-size:.9rem; font-weight:600;
+  color:var(--navy); cursor:pointer; transition:opacity .2s;
+  margin-top:4px;
+}
+.login-btn:hover { opacity:.9; }
+.login-error {
+  color:#e57373; font-size:.8rem; margin-top:10px;
+  display:none;
+}
+
+/* ─── LAYOUT ─── */
+#adminScreen { display:none; min-height:100vh; }
+
+.sidebar {
+  position:fixed; top:0; left:0; bottom:0; width:var(--sidebar);
+  background:var(--navy);
+  display:flex; flex-direction:column;
+  z-index:100;
+  border-right:1px solid rgba(201,168,76,.12);
+}
+.sidebar-brand {
+  padding:28px 24px 24px;
+  border-bottom:1px solid rgba(201,168,76,.12);
+}
+.sidebar-cross { color:var(--gold); font-size:1.1rem; margin-bottom:6px; }
+.sidebar-name {
+  font-family:'Playfair Display',serif; font-size:1rem;
+  color:var(--white); font-weight:700;
+}
+.sidebar-role { font-size:.7rem; color:rgba(255,255,255,.35); letter-spacing:1.5px; text-transform:uppercase; margin-top:2px; }
+
+.sidebar-nav { padding:20px 0; flex:1; }
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:11px 24px; cursor:pointer;
+  font-size:.85rem; font-weight:500;
+  color:rgba(255,255,255,.5);
+  transition:all .2s; border-left:2px solid transparent;
+  user-select:none;
+}
+.nav-item:hover { color:rgba(255,255,255,.8); background:rgba(255,255,255,.04); }
+.nav-item.active { color:var(--gold); border-left-color:var(--gold); background:rgba(201,168,76,.08); }
+.nav-icon { font-size:1rem; width:20px; text-align:center; }
+
+.sidebar-footer {
+  padding:16px 24px;
+  border-top:1px solid rgba(201,168,76,.12);
+}
+.logout-btn {
+  display:flex; align-items:center; gap:8px;
+  font-size:.8rem; color:rgba(255,255,255,.3);
+  cursor:pointer; transition:color .2s;
+  background:none; border:none; font-family:'Inter',sans-serif;
+  padding:0;
+}
+.logout-btn:hover { color:rgba(255,255,255,.6); }
+
+/* ─── MAIN ─── */
+.main {
+  margin-left:var(--sidebar);
+  padding:32px 36px;
+  min-height:100vh;
+}
+
+.page-header {
+  display:flex; align-items:flex-start; justify-content:space-between;
+  margin-bottom:32px; gap:16px;
+}
+.page-title { font-family:'Playfair Display',serif; font-size:1.8rem; color:var(--navy); }
+.page-date { font-size:.8rem; color:var(--muted); margin-top:4px; }
+.header-right { display:flex; align-items:center; gap:12px; }
+
+/* ─── STATS ─── */
+.stats-grid {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:16px;
+  margin-bottom:32px;
+}
+.stat-card {
+  background:var(--white); border-radius:12px;
+  padding:20px 22px; border:1px solid rgba(0,0,0,.06);
+  box-shadow:0 2px 8px rgba(0,0,0,.04);
+  position:relative; overflow:hidden;
+  transition:box-shadow .2s;
+}
+.stat-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.08); }
+.stat-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  background:linear-gradient(90deg, var(--gold), var(--gold2));
+}
+.stat-label { font-size:.72rem; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+.stat-value { font-size:2.2rem; font-weight:700; color:var(--navy); line-height:1; }
+.stat-sub { font-size:.75rem; color:var(--muted); margin-top:6px; }
+.stat-icon { position:absolute; right:16px; top:16px; font-size:1.4rem; opacity:.3; }
+
+/* ─── TOOLBAR ─── */
+.toolbar {
+  display:flex; align-items:center; gap:12px; margin-bottom:20px; flex-wrap:wrap;
+}
+.filter-tabs {
+  display:flex; background:var(--white);
+  border:1px solid rgba(0,0,0,.08); border-radius:8px;
+  overflow:hidden;
+}
+.filter-tab {
+  padding:8px 18px; font-size:.8rem; font-weight:600;
+  letter-spacing:.5px; cursor:pointer;
+  color:var(--muted); border:none; background:none;
+  font-family:'Inter',sans-serif;
+  transition:all .2s; border-right:1px solid rgba(0,0,0,.06);
+}
+.filter-tab:last-child { border-right:none; }
+.filter-tab.active { background:var(--navy); color:var(--gold); }
+.filter-tab:not(.active):hover { background:var(--ivory); }
+
+.search-wrap { position:relative; flex:1; min-width:180px; }
+.search-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:.85rem; color:var(--muted); pointer-events:none; }
+.search-input {
+  width:100%; padding:9px 14px 9px 34px;
+  border:1px solid rgba(0,0,0,.1); border-radius:8px;
+  font-family:'Inter',sans-serif; font-size:.85rem;
+  background:var(--white); color:var(--ink); outline:none;
+  transition:border-color .2s;
+}
+.search-input:focus { border-color:var(--gold); }
+.search-input::placeholder { color:var(--muted); }
+
+.status-filter {
+  padding:9px 14px; border:1px solid rgba(0,0,0,.1); border-radius:8px;
+  font-family:'Inter',sans-serif; font-size:.85rem; background:var(--white);
+  color:var(--ink); outline:none; cursor:pointer;
+}
+
+/* ─── TABLE ─── */
+.table-wrap {
+  background:var(--white); border-radius:12px;
+  border:1px solid rgba(0,0,0,.06);
+  box-shadow:0 2px 8px rgba(0,0,0,.04);
+  overflow:hidden;
+}
+.table-meta {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 20px; border-bottom:1px solid rgba(0,0,0,.06);
+}
+.table-count { font-size:.82rem; color:var(--muted); font-weight:500; }
+.table-actions { display:flex; gap:8px; }
+
+table { width:100%; border-collapse:collapse; }
+thead { background:var(--ivory); }
+th {
+  padding:11px 16px; text-align:left;
+  font-size:.72rem; font-weight:700; letter-spacing:1.2px;
+  text-transform:uppercase; color:var(--muted);
+  border-bottom:1px solid rgba(0,0,0,.07);
+  white-space:nowrap;
+}
+td {
+  padding:14px 16px; font-size:.85rem;
+  border-bottom:1px solid rgba(0,0,0,.05);
+  vertical-align:top;
+}
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:rgba(201,168,76,.03); }
+tr.status-rezada td { opacity:.6; }
+tr.status-rezada .intention-text { text-decoration:line-through; }
+
+.name-cell { font-weight:600; color:var(--navy); }
+.phone-cell { color:var(--muted); font-size:.8rem; white-space:nowrap; }
+.intention-text {
+  max-width:340px; line-height:1.5;
+  display:-webkit-box; -webkit-line-clamp:3;
+  -webkit-box-orient:vertical; overflow:hidden;
+  cursor:pointer;
+}
+.intention-text.expanded { -webkit-line-clamp:unset; }
+.expand-btn {
+  font-size:.72rem; color:var(--gold); cursor:pointer;
+  margin-top:4px; display:inline-block;
+  background:none; border:none; font-family:'Inter',sans-serif;
+  padding:0; font-weight:600;
+}
+.date-cell { white-space:nowrap; font-size:.8rem; color:var(--muted); }
+.date-main { color:var(--ink); font-weight:500; font-size:.82rem; }
+.date-time { color:var(--muted); font-size:.75rem; margin-top:2px; }
+
+.badge {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 10px; border-radius:20px; font-size:.72rem; font-weight:600;
+}
+.badge-pendente { background:rgba(201,168,76,.15); color:#8a6a10; }
+.badge-rezada   { background:rgba(26,92,42,.12); color:var(--green); }
+
+.actions-cell { white-space:nowrap; }
+.btn-action {
+  border:none; border-radius:6px; padding:6px 10px;
+  font-size:.75rem; font-weight:600; cursor:pointer;
+  font-family:'Inter',sans-serif; transition:all .15s;
+  margin-right:4px;
+}
+.btn-pray { background:rgba(26,92,42,.1); color:var(--green); }
+.btn-pray:hover { background:rgba(26,92,42,.2); }
+.btn-unpray { background:rgba(201,168,76,.12); color:#8a6a10; }
+.btn-unpray:hover { background:rgba(201,168,76,.22); }
+.btn-delete { background:rgba(122,26,26,.1); color:var(--red); }
+.btn-delete:hover { background:rgba(122,26,26,.2); }
+
+/* ─── EMPTY ─── */
+.empty-state {
+  text-align:center; padding:64px 24px;
+  color:var(--muted);
+}
+.empty-icon { font-size:2.5rem; margin-bottom:12px; opacity:.4; }
+.empty-msg { font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--muted); }
+.empty-sub { font-size:.82rem; margin-top:6px; }
+
+/* ─── MODAL ─── */
+.overlay {
+  position:fixed; inset:0; background:rgba(9,21,43,.6);
+  backdrop-filter:blur(4px); z-index:200;
+  display:flex; align-items:center; justify-content:center;
+  padding:24px; opacity:0; pointer-events:none;
+  transition:opacity .2s;
+}
+.overlay.open { opacity:1; pointer-events:all; }
+.modal {
+  background:var(--white); border-radius:16px;
+  max-width:560px; width:100%; padding:32px;
+  box-shadow:0 24px 64px rgba(0,0,0,.2);
+  transform:translateY(20px);
+  transition:transform .2s;
+  max-height:80vh; overflow-y:auto;
+}
+.overlay.open .modal { transform:translateY(0); }
+.modal-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; }
+.modal-title { font-family:'Playfair Display',serif; font-size:1.3rem; color:var(--navy); }
+.modal-close { background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--muted); padding:0; line-height:1; }
+.modal-field { margin-bottom:16px; }
+.modal-label { font-size:.72rem; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+.modal-value { font-size:.95rem; line-height:1.6; color:var(--ink); }
+.modal-divider { border:none; border-top:1px solid rgba(0,0,0,.07); margin:20px 0; }
+.modal-footer { display:flex; gap:10px; justify-content:flex-end; margin-top:24px; }
+
+/* ─── CONFIRM ─── */
+.confirm-modal { max-width:380px; }
+.confirm-text { font-size:.92rem; line-height:1.6; color:var(--ink); margin-bottom:24px; }
+
+/* ─── NOTIFICATION ─── */
+.toast {
+  position:fixed; bottom:24px; right:24px;
+  padding:12px 20px; border-radius:10px;
+  font-size:.85rem; font-weight:600; z-index:999;
+  display:flex; align-items:center; gap:8px;
+  transform:translateY(80px); opacity:0;
+  transition:all .3s var(--ease);
+  box-shadow:0 8px 24px rgba(0,0,0,.15);
+}
+.toast.show { transform:translateY(0); opacity:1; }
+.toast-success { background:var(--green); color:var(--white); }
+.toast-error   { background:var(--red); color:var(--white); }
+.toast-info    { background:var(--navy); color:var(--gold); }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width:900px) {
+  .stats-grid { grid-template-columns:repeat(2,1fr); }
+  .main { padding:24px 20px; }
+}
+@media (max-width:640px) {
+  :root { --sidebar:0px; }
+  .sidebar { display:none; }
+  .main { margin-left:0; }
+  .stats-grid { grid-template-columns:1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOGIN ══════════ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-cross">✝</div>
+    <div class="login-title">Padre Paulo Leal</div>
+    <div class="login-sub">Painel Administrativo</div>
+    <input type="password" class="login-field" id="loginPassword" placeholder="Senha de acesso" autocomplete="current-password">
+    <button class="login-btn" onclick="doLogin()">Entrar</button>
+    <div class="login-error" id="loginError">Senha incorreta. Tente novamente.</div>
+  </div>
+</div>
+
+<!-- ══════════ ADMIN ══════════ -->
+<div id="adminScreen">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-cross">✝</div>
+      <div class="sidebar-name">Padre Paulo Leal</div>
+      <div class="sidebar-role">Painel Admin</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-view="all">
+        <span class="nav-icon">📋</span> Todas as Intenções
+      </div>
+      <div class="nav-item" data-view="today">
+        <span class="nav-icon">☀️</span> Hoje
+      </div>
+      <div class="nav-item" data-view="week">
+        <span class="nav-icon">📅</span> Esta Semana
+      </div>
+      <div class="nav-item" data-view="month">
+        <span class="nav-icon">🗓️</span> Este Mês
+      </div>
+      <div class="nav-item" data-view="pendente">
+        <span class="nav-icon">⏳</span> Pendentes
+      </div>
+      <div class="nav-item" data-view="rezada">
+        <span class="nav-icon">🙏</span> Rezadas
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="doLogout()">
+        <span>←</span> Sair
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title" id="pageTitle">Todas as Intenções</div>
+        <div class="page-date" id="pageDate"></div>
+      </div>
+      <div class="header-right">
+        <button class="btn-action btn-pray" style="padding:8px 14px;border-radius:8px;" onclick="render()">↻ Atualizar</button>
+        <button class="btn-action btn-delete" style="padding:8px 14px;border-radius:8px;" onclick="confirmClearAll()">🗑 Limpar todas</button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">☀️</div>
+        <div class="stat-label">Hoje</div>
+        <div class="stat-value" id="statToday">0</div>
+        <div class="stat-sub">intenções recebidas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📅</div>
+        <div class="stat-label">Esta Semana</div>
+        <div class="stat-value" id="statWeek">0</div>
+        <div class="stat-sub">intenções recebidas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🗓️</div>
+        <div class="stat-label">Este Mês</div>
+        <div class="stat-value" id="statMonth">0</div>
+        <div class="stat-sub">intenções recebidas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🙏</div>
+        <div class="stat-label">Total Rezadas</div>
+        <div class="stat-value" id="statPrayed">0</div>
+        <div class="stat-sub">já levadas ao altar</div>
+      </div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <div class="filter-tabs" id="filterTabs">
+        <button class="filter-tab active" data-view="all">Todas</button>
+        <button class="filter-tab" data-view="today">Hoje</button>
+        <button class="filter-tab" data-view="week">Semana</button>
+        <button class="filter-tab" data-view="month">Mês</button>
+        <button class="filter-tab" data-view="pendente">Pendentes</button>
+        <button class="filter-tab" data-view="rezada">Rezadas</button>
+      </div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="search-input" id="searchInput" placeholder="Buscar por nome ou intenção...">
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrap">
+      <div class="table-meta">
+        <div class="table-count" id="tableCount">0 intenções</div>
+      </div>
+      <div id="tableContainer">
+        <table id="prayerTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nome</th>
+              <th>WhatsApp</th>
+              <th>Intenção</th>
+              <th>Data</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+        <div class="empty-state" id="emptyState" style="display:none">
+          <div class="empty-icon">🕊️</div>
+          <div class="empty-msg">Nenhuma intenção encontrada</div>
+          <div class="empty-sub">As intenções enviadas pelo site aparecerão aqui.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL DETALHE -->
+<div class="overlay" id="detailOverlay" onclick="closeDetail(event)">
+  <div class="modal" id="detailModal">
+    <div class="modal-header">
+      <div class="modal-title">Intenção de Missa</div>
+      <button class="modal-close" onclick="closeDetailDirect()">✕</button>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Nome</div>
+      <div class="modal-value" id="dName"></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">WhatsApp</div>
+      <div class="modal-value" id="dPhone"></div>
+    </div>
+    <hr class="modal-divider">
+    <div class="modal-field">
+      <div class="modal-label">Intenção</div>
+      <div class="modal-value" id="dIntention" style="white-space:pre-wrap;line-height:1.7;"></div>
+    </div>
+    <hr class="modal-divider">
+    <div class="modal-field">
+      <div class="modal-label">Recebida em</div>
+      <div class="modal-value" id="dDate"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-action btn-delete" id="dDeleteBtn" onclick="deleteFromModal()">🗑 Excluir</button>
+      <button class="btn-action btn-pray" id="dPrayBtn" onclick="toggleStatusFromModal()">🙏 Marcar como Rezada</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR EXCLUSÃO -->
+<div class="overlay" id="confirmOverlay" onclick="closeConfirm(event)">
+  <div class="modal confirm-modal">
+    <div class="modal-header">
+      <div class="modal-title" id="confirmTitle">Confirmar exclusão</div>
+      <button class="modal-close" onclick="closeConfirmDirect()">✕</button>
+    </div>
+    <div class="confirm-text" id="confirmText">Tem certeza?</div>
+    <div class="modal-footer">
+      <button class="btn-action" style="background:var(--ivory2);color:var(--ink);" onclick="closeConfirmDirect()">Cancelar</button>
+      <button class="btn-action btn-delete" id="confirmOkBtn">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+
+  /* ─── CONFIG ─── */
+  const SB_URL   = 'https://gbnqbqzreuqfvluwrzny.supabase.co';
+  const SB_KEY   = 'sb_publishable_WZI0Vw0Mc3KnLpZ5mmdbJQ_X7i88w_T';
+  const SB_HDR   = { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' };
+  const PASS_KEY = 'padreAdmin_auth';
+  const PASSWORD = 'padre2025'; // ← altere a senha aqui
+
+  /* ─── STATE ─── */
+  let currentView   = 'all';
+  let searchTerm    = '';
+  let detailId      = null;
+  let allData       = [];
+
+  /* ─── SUPABASE API ─── */
+  async function fetchIntentions() {
+    const res = await fetch(`${SB_URL}/rest/v1/intentions?order=created_at.desc&select=*`, { headers: SB_HDR });
+    if (!res.ok) { console.error('Supabase error', res.status); return []; }
+    return res.json();
+  }
+  async function patchIntention(id, data) {
+    await fetch(`${SB_URL}/rest/v1/intentions?id=eq.${id}`, {
+      method: 'PATCH', headers: { ...SB_HDR, 'Prefer': 'return=minimal' },
+      body: JSON.stringify(data)
+    });
+  }
+  async function deleteIntentionById(id) {
+    await fetch(`${SB_URL}/rest/v1/intentions?id=eq.${id}`, { method: 'DELETE', headers: SB_HDR });
+  }
+  async function deleteAllIntentions() {
+    await fetch(`${SB_URL}/rest/v1/intentions?id=not.is.null`, { method: 'DELETE', headers: SB_HDR });
+  }
+
+  function startOf(unit) {
+    const d = new Date();
+    if (unit === 'day') {
+      d.setHours(0,0,0,0); return d;
+    }
+    if (unit === 'week') {
+      const day = d.getDay(); // 0=sun
+      d.setDate(d.getDate() - day);
+      d.setHours(0,0,0,0); return d;
+    }
+    if (unit === 'month') {
+      d.setDate(1); d.setHours(0,0,0,0); return d;
+    }
+  }
+
+  function filterList(list) {
+    let f = [...list];
+    if (currentView === 'today')   { const s = startOf('day');   f = f.filter(i => new Date(i.created_at) >= s); }
+    else if (currentView === 'week')  { const s = startOf('week');  f = f.filter(i => new Date(i.created_at) >= s); }
+    else if (currentView === 'month') { const s = startOf('month'); f = f.filter(i => new Date(i.created_at) >= s); }
+    else if (currentView === 'pendente') f = f.filter(i => i.status === 'pendente');
+    else if (currentView === 'rezada')   f = f.filter(i => i.status === 'rezada');
+    if (searchTerm) {
+      const t = searchTerm.toLowerCase();
+      f = f.filter(i => i.name.toLowerCase().includes(t) || i.intention.toLowerCase().includes(t) || (i.whatsapp||'').includes(t));
+    }
+    return f;
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return {
+      date: d.toLocaleDateString('pt-BR', { day:'2-digit', month:'short', year:'numeric' }),
+      time: d.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })
+    };
+  }
+
+  /* ─── STATS ─── */
+  function updateStats() {
+    const list = allData;
+    const todayStart = startOf('day'), weekStart = startOf('week'), monthStart = startOf('month');
+    document.getElementById('statToday').textContent  = list.filter(i => new Date(i.created_at) >= todayStart).length;
+    document.getElementById('statWeek').textContent   = list.filter(i => new Date(i.created_at) >= weekStart).length;
+    document.getElementById('statMonth').textContent  = list.filter(i => new Date(i.created_at) >= monthStart).length;
+    document.getElementById('statPrayed').textContent = list.filter(i => i.status === 'rezada').length;
+  }
+
+  /* ─── RENDER ─── */
+  async function render() {
+    allData = await fetchIntentions();
+    updateStats();
+    const filtered = filterList(allData);
+    document.getElementById('tableCount').textContent =
+      filtered.length === 0 ? 'Nenhuma intenção' :
+      filtered.length === 1 ? '1 intenção' : filtered.length + ' intenções';
+    renderRows(filtered);
+  }
+
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function cleanPhone(p) {
+    return (p||'').replace(/\D/g,'');
+  }
+
+  /* ─── ACTIONS ─── */
+  window.toggleStatus = async function(id) {
+    const item = allData.find(i => i.id === id);
+    if (!item) return;
+    const newStatus = item.status === 'rezada' ? 'pendente' : 'rezada';
+    await patchIntention(id, { status: newStatus });
+    showToast(newStatus === 'rezada' ? '🙏 Intenção marcada como rezada' : '↩ Status revertido para pendente',
+              newStatus === 'rezada' ? 'success' : 'info');
+    await render();
+    if (detailId === id) refreshModal(id);
+  };
+
+  window.expandInt = function(id) {
+    const el = document.getElementById('int-' + id);
+    if (!el) return;
+    el.classList.toggle('expanded');
+    const btn = el.nextElementSibling;
+    if (btn && btn.classList.contains('expand-btn')) {
+      btn.textContent = el.classList.contains('expanded') ? 'Ver menos ↑' : 'Ver tudo ↓';
+    }
+  };
+
+  window.openDetail = function(id) {
+    detailId = id;
+    refreshModal(id);
+    document.getElementById('detailOverlay').classList.add('open');
+  };
+
+  function refreshModal(id) {
+    const item = allData.find(i => i.id === id);
+    if (!item) return;
+    const { date, time } = formatDate(item.created_at);
+    const isPrayed = item.status === 'rezada';
+    document.getElementById('dName').textContent = item.name;
+    document.getElementById('dPhone').innerHTML =
+      `<a href="https://wa.me/55${cleanPhone(item.whatsapp)}" target="_blank" style="color:var(--green2);">📲 ${escHtml(item.whatsapp||'—')}</a>`;
+    document.getElementById('dIntention').textContent = item.intention;
+    document.getElementById('dDate').textContent = `${date} às ${time}`;
+    const prayBtn = document.getElementById('dPrayBtn');
+    prayBtn.textContent = isPrayed ? '↩ Marcar como Pendente' : '🙏 Marcar como Rezada';
+    prayBtn.className = 'btn-action ' + (isPrayed ? 'btn-unpray' : 'btn-pray');
+  }
+
+  window.toggleStatusFromModal = function() {
+    if (detailId) toggleStatus(detailId);
+  };
+  window.deleteFromModal = function() {
+    if (detailId) {
+      const item = allData.find(i => i.id === detailId);
+      closeDetailDirect();
+      if (item) confirmDelete(detailId, item.name);
+    }
+  };
+
+  window.closeDetail = function(e) {
+    if (e.target.id === 'detailOverlay') closeDetailDirect();
+  };
+  window.closeDetailDirect = function() {
+    document.getElementById('detailOverlay').classList.remove('open');
+    detailId = null;
+  };
+
+  /* ─── CONFIRM ─── */
+  window.confirmDelete = function(id, name) {
+    document.getElementById('confirmTitle').textContent = 'Excluir intenção';
+    document.getElementById('confirmText').textContent =
+      `Deseja excluir a intenção de "${name}"? Esta ação não pode ser desfeita.`;
+    document.getElementById('confirmOkBtn').onclick = async function() {
+      await deleteIntentionById(id);
+      closeConfirmDirect();
+      showToast('🗑 Intenção excluída', 'error');
+      await render();
+    };
+    document.getElementById('confirmOverlay').classList.add('open');
+  };
+
+  window.confirmClearAll = function() {
+    if (allData.length === 0) { showToast('Nenhuma intenção para limpar', 'info'); return; }
+    document.getElementById('confirmTitle').textContent = 'Limpar todas as intenções';
+    document.getElementById('confirmText').textContent =
+      `Isso vai excluir todas as ${allData.length} intenções permanentemente. Tem certeza?`;
+    document.getElementById('confirmOkBtn').onclick = async function() {
+      await deleteAllIntentions();
+      closeConfirmDirect();
+      showToast('🗑 Todas as intenções foram removidas', 'error');
+      await render();
+    };
+    document.getElementById('confirmOverlay').classList.add('open');
+  };
+
+  window.closeConfirm = function(e) {
+    if (e.target.id === 'confirmOverlay') closeConfirmDirect();
+  };
+  window.closeConfirmDirect = function() {
+    document.getElementById('confirmOverlay').classList.remove('open');
+  };
+
+  /* ─── TOAST ─── */
+  let toastTimer;
+  function showToast(msg, type='info') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `toast toast-${type} show`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+  /* ─── NAVIGATION ─── */
+  const viewLabels = {
+    all:'Todas as Intenções', today:'Intenções de Hoje',
+    week:'Intenções desta Semana', month:'Intenções deste Mês',
+    pendente:'Intenções Pendentes', rezada:'Intenções Rezadas'
+  };
+
+  function setView(v) {
+    currentView = v;
+    document.getElementById('pageTitle').textContent = viewLabels[v] || 'Intenções';
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === v));
+    document.querySelectorAll('.filter-tab').forEach(el => el.classList.toggle('active', el.dataset.view === v));
+    updateStats();
+    const filtered = filterList(allData);
+    const count = filtered.length;
+    document.getElementById('tableCount').textContent =
+      count === 0 ? 'Nenhuma intenção' : count === 1 ? '1 intenção' : count + ' intenções';
+    renderRows(filtered);
+  }
+
+  function renderRows(filtered) {
+    const tbody = document.getElementById('tableBody');
+    const empty = document.getElementById('emptyState');
+    const table = document.getElementById('prayerTable');
+    if (filtered.length === 0) { table.style.display='none'; empty.style.display='block'; return; }
+    table.style.display='table'; empty.style.display='none';
+    tbody.innerHTML = filtered.map((item, idx) => {
+      const { date, time } = formatDate(item.created_at);
+      const isPrayed = item.status === 'rezada';
+      return `
+        <tr class="status-${item.status}" data-id="${item.id}">
+          <td style="color:var(--muted);font-size:.8rem;width:36px">${idx+1}</td>
+          <td><div class="name-cell">${escHtml(item.name)}</div></td>
+          <td><div class="phone-cell">
+            <a href="https://wa.me/55${cleanPhone(item.whatsapp)}" target="_blank" style="color:var(--green2);text-decoration:none;font-weight:600;">
+              📲 ${escHtml(item.whatsapp||'—')}
+            </a>
+          </div></td>
+          <td style="max-width:300px;min-width:180px;">
+            <div class="intention-text" id="int-${item.id}">${escHtml(item.intention)}</div>
+            ${item.intention.length > 120 ? `<button class="expand-btn" onclick="expandInt('${item.id}')">Ver tudo ↓</button>` : ''}
+            <button class="expand-btn" onclick="openDetail('${item.id}')" style="margin-left:6px;">🔍 Detalhe</button>
+          </td>
+          <td class="date-cell"><div class="date-main">${date}</div><div class="date-time">${time}</div></td>
+          <td><span class="badge badge-${item.status}">${isPrayed ? '🙏 Rezada' : '⏳ Pendente'}</span></td>
+          <td class="actions-cell">
+            ${isPrayed
+              ? `<button class="btn-action btn-unpray" onclick="toggleStatus('${item.id}')">↩ Desfazer</button>`
+              : `<button class="btn-action btn-pray" onclick="toggleStatus('${item.id}')">🙏 Rezada</button>`}
+            <button class="btn-action btn-delete" onclick="confirmDelete('${item.id}','${escHtml(item.name)}')">🗑</button>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  /* ─── LOGIN ─── */
+  window.doLogin = function() {
+    const val = document.getElementById('loginPassword').value;
+    if (val === PASSWORD) {
+      sessionStorage.setItem(PASS_KEY, '1');
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('adminScreen').style.display = 'block';
+      initAdmin();
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+      document.getElementById('loginPassword').focus();
+    }
+  };
+
+  window.doLogout = function() {
+    sessionStorage.removeItem(PASS_KEY);
+    location.reload();
+  };
+
+  document.getElementById('loginPassword').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') doLogin();
+  });
+
+  /* ─── INIT ─── */
+  async function initAdmin() {
+    document.getElementById('pageDate').textContent =
+      new Date().toLocaleDateString('pt-BR', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+    document.querySelectorAll('.nav-item').forEach(el => el.addEventListener('click', () => setView(el.dataset.view)));
+    document.querySelectorAll('.filter-tab').forEach(el => el.addEventListener('click', () => setView(el.dataset.view)));
+    document.getElementById('searchInput').addEventListener('input', function() {
+      searchTerm = this.value.trim();
+      setView(currentView);
+    });
+
+    await render();
+    setInterval(render, 15000); // recarrega a cada 15s
+  }
+
+  window.render = render;
+
+  if (sessionStorage.getItem(PASS_KEY) === '1') {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('adminScreen').style.display = 'block';
+    initAdmin();
+  }
+
+})();
+</script>
+</body>
+</html>
